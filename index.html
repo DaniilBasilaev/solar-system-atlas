@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Атлас · Солнечная система</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="orbit.svg">
+<meta name="theme-color" content="#030508">
+<meta name="description" content="Путешествуйте между планетами и спутниками, исследуйте их недра и находите созвездия на интерактивной 3D-карте.">
+<meta property="og:title" content="Солнечная система · Интерактивный 3D-атлас">
+<meta property="og:image" content="https://daniilbasilaev.github.io/solar-system-atlas/preview.jpg">
+<script defer src="vendor/three.min.js"></script>
+<script defer src="data/sat_data.js"></script>
+<script defer src="data/shapes.js"></script>
+<script defer src="data/media.js"></script>
+<script defer src="data/sky_data.js"></script>
+<script defer src="data/surface_files.js"></script>
+<script defer src="src/shaders.js"></script>
+<script defer src="src/orbits.js"></script>
+<script defer src="src/survey.js"></script>
+<script defer src="src/sol.js"></script>
+<script defer src="src/space.js"></script>
+<script defer src="src/world.js"></script>
+<script defer src="src/ship.js"></script>
+<script defer src="src/journey.js"></script>
+<script defer src="src/pilotUI.js"></script>
+<script defer src="src/sky.js"></script>
+<script defer src="src/articles.js"></script>
+<script defer src="src/layers.js"></script>
+<script defer src="src/section.js"></script>
+<script defer src="src/book.js"></script>
+<script defer src="src/ui.js"></script></head>
+<body>
+<main id="stage"><canvas id="space" aria-label="Интерактивная модель Солнечной системы"></canvas><div id="labels"></div><span id="minorName" hidden></span></main>
+<header>
+<div id="frame"><div class="eyebrow" id="over">Обзор орбит</div><h1 id="title">Солнечная система</h1><div id="caption">Расстояния и размеры условные</div><button hidden id="source" style="color:var(--a);font-size:12px" title="Показать или скрыть реконструкцию (V)">Показать исходную карту</button></div>
+<div class="row" id="tools">
+<button id="book" class="tool wide" title="Энциклопедия (B)" aria-label="Энциклопедия" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg><span>Энциклопедия</span></button>
+<button id="constellations" class="tool wide" title="Созвездия (C)" aria-label="Созвездия" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="4" cy="14" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="15" cy="17" r="2"/><circle cx="21" cy="8" r="1.5"/><path d="M5 12.5 9 7m2 0 3 8m2.5.5 4-6"/></svg><span>Созвездия</span></button>
+<a class="button tool wide" id="library" href="models.html" aria-label="Галерея моделей" title="Галерея моделей"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Модели</span></a>
+<button id="search" class="tool wide" title="Поиск по названию (/)" aria-label="Найти"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5.2 5.2"/></svg><span>Найти</span></button>
+<button id="orbits" class="tool" aria-label="Орбиты и подписи" title="Орбиты и подписи (L)" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.7"/><ellipse cx="12" cy="12" rx="11.6" ry="3.6" transform="rotate(-27 12 12)"/></svg></button>
+<button id="info" class="tool" aria-label="Об атласе" title="Управление и данные"><svg viewBox="0 0 24 24"><path d="M12 11v7m0-12v.45"/></svg></button>
+</div></header>
+<footer>
+<div class="row" id="timeBox">
+<button id="play" class="tool" aria-label="Пауза" title="Пауза (пробел)"></button>
+<div id="clock">
+  <div class="topclock">
+    <button id="date" title="Выбрать дату и время по UTC" aria-haspopup="dialog"></button>
+    <output id="rate" for="flow"></output>
+  </div>
+  <div class="timeline">
+    <button id="prevRate" aria-label="Шаг назад по шкале скорости" title="Шаг назад">‹</button>
+    <input id="flow" type="range" min="-9" max="9" value="4" step="1" aria-label="Ход времени">
+    <button id="nextRate" aria-label="Шаг вперёд по шкале скорости" title="Шаг вперёд">›</button>
+  </div>
+  <div class="underclock"><span>−1 год/с</span><button id="realtime" title="Масштаб один к одному">Вернуть 1×</button><span>+1 год/с</span></div>
+</div>
+
+</div>
+<div id="context">Выберите планету · Тяните для вращения</div>
+<div class="row" id="maneuvers" hidden><button class="tool" id="resume" hidden>Вернуться</button><button class="tool" id="pilot" title="Свободный полёт и возврат на орбиту (F)"><kbd>F</kbd><span>Полёт</span></button><button class="tool" id="toSun" title="Солнце над горизонтом (R)"><kbd>R</kbd>К Солнцу</button><button class="tool" id="horizon" title="Планета над горизонтом спутника (G)"><kbd>G</kbd>К планете</button></div>
+<div id="nav">
+<div class="row" id="targets" hidden>
+<a class="button tool" id="detail" href="jupiter-study.html" hidden>Атмосфера Юпитера ↗</a>
+<button id="satellites" class="tool">Спутники</button><button class="tool" id="allMoons" hidden>Малые луны</button>
+</div>
+<div class="row"><button id="back" class="tool wide" hidden>← Система</button><button class="tool" id="minus" aria-label="Отдалить" title="Отдалить">−</button><button id="home" class="tool" aria-label="На исходную позицию" title="Исходный вид (Home)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r=".9"/></svg></button><button class="tool" id="plus" aria-label="Приблизить" title="Приблизить">+</button></div>
+</div>
+</footer><aside id="choice" hidden aria-labelledby="destName">
+ <button class="tool close" id="dismiss" aria-label="Закрыть карточку">×</button>
+ <div class="eyebrow" id="destType"></div>
+ <h2 id="destName"></h2>
+ <p id="destDist"></p>
+ <div id="destActions"><button id="depart">Лететь <svg viewBox="0 0 24 24"><path d="M4 20 20 4l-4 16-5-7-7-3L20 4M11 13l9-9"/></svg></button><button id="jump">Сразу на орбиту</button></div>
+ <div class="row"><button id="readMore" aria-controls="reader">Подробнее</button><button id="direct" hidden>Навести камеру</button></div>
+</aside>
+<div id="journey" hidden>
+ <div class="row"><span id="journeyName"></span><span id="remaining"></span></div>
+ <div class="track"><div id="trackFill"></div></div>
+ <div class="row"><button id="skip" class="tool">К подлёту</button><button id="hand" class="tool">F · Взять управление</button><button class="tool" id="course" hidden>По курсу</button></div>
+</div>
+<div id="controls" hidden>
+ <div id="pace"><span>Скорость</span><strong id="speedNow"></strong><span>Предел</span><strong id="limitNow"></strong></div>
+ <div class="row" id="power"><button id="decelerate" class="tool" aria-label="Уменьшить скорость">−</button><button class="tool thrust" data-key="KeyW">Вперёд</button><button class="tool thrust" data-key="KeyS">Назад</button><button id="accelerate" class="tool" aria-label="Увеличить скорость">+</button></div>
+</div>
+<button id="sight" hidden></button>
+<div id="shade"></div>
+<div id="skyLabels" hidden></div>
+<button id="skyFinder" class="tool" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5.2 5.2"/></svg><span id="skyName"></span></button>
+<aside id="reader" hidden aria-label="Энциклопедия">
+ <div class="readHead"><button id="shelf" type="button" title="Оглавление"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span>Энциклопедия</span></button><button id="shutBook" class="tool close" aria-label="Закрыть энциклопедию">×</button></div>
+ <div id="paper"></div>
+</aside>
+<div id="sectionTags"></div>
+<div id="landmark" hidden><b></b><span id="landmarkName"></span></div>
+<button id="returnCut" hidden>Вернуть поверхность</button>
+
+<div id="note">Загрузка атласа…</div>
+<dialog id="datePicker"><form id="timeForm"><h2>Дата и время · UTC</h2><p>Интервал модели с 1800 по 2049 год</p><input type="datetime-local" id="pickDate" aria-label="Дата и время UTC" required min="1800-01-01T00:00" max="2049-12-31T23:59"><div><button type="button" onclick="this.closest('dialog').close()">Отмена</button><button type="submit" id="pickTime">Перейти</button></div></form></dialog>
+<dialog id="catalog">
+<button class="close tool" aria-label="Закрыть" onclick="this.parentElement.close()">×</button>
+<h2 id="lookupTitle">Куда летим?</h2>
+<div class="row finderTabs"><button id="allTargets">Все объекты</button><button id="onlySky">Созвездия · 88</button></div>
+<input type="search" id="find" placeholder="Планета или спутник" autocomplete="off" aria-label="Название объекта"><div id="results"></div>
+</dialog>
+<dialog id="about">
+<button class="close tool" aria-label="Закрыть" onclick="this.parentElement.close()">×</button>
+<h2>Наблюдение с орбиты</h2>
+<p>Кнопка «Энциклопедия» или клавиша B открывает справочник. Выбери «Показать» для облёта достопримечательности. В режиме «Показать состав» вращай разрез мышью и выбирай слои на модели или в списке. Повторное нажатие или Esc вернёт исходный вид.</p>
+<p>Клавиша C переключает линии созвездий. Через K найди созвездие по русскому или латинскому названию. При поиске в полёте камера поворачивается с текущего места. Если планета закрывает звёзды, смести камеру вбок или отлети назад.</p>
+<p class="small">Звёзды XHIP и контуры 88 созвездий из <a href="https://github.com/ofrohn/d3-celestial#data">D3-Celestial, Olaf Frohn</a>. Направления зафиксированы для эпохи J2000, яркость адаптирована для экрана. Координаты и подписи встроены в атлас.</p>
+<p>Щелчок по планете или результату поиска открывает карточку. «Лететь» запускает автопилот. «Сразу на орбиту» пропускает перелёт. В пути можно оглядываться мышью, пропустить середину или взять управление. С карты можно вернуться к предыдущей позиции.</p>
+<p>R показывает Солнце у горизонта. Его видимый диаметр зависит от расстояния и угла обзора. Яркость и цвета адаптируются при сближении. Вспышки и дуги плазмы — художественная анимация по мотивам <a href="https://svs.gsfc.nasa.gov/14126">наблюдений NASA SDO</a>.</p>
+<p>F передаёт управление вам. В полёте тяните мышью для обзора, двигайтесь клавишами WASD, поднимайтесь на E и снижайтесь на Q. Shift ускоряет полёт. Колесо меняет скорость полёта. Ctrl с колесом и кнопки ± меняют угол обзора. На спутнике нажмите G, чтобы увидеть планету над горизонтом. Повторное нажатие F вернёт камеру на орбиту.</p>
+<p>Выберите подпись на карте или найдите объект через поиск. Тяните мышью, чтобы облететь его, и меняйте высоту колесом. Для спутников откройте «Спутники» либо найдите луну по имени.</p>
+<p>Шкала под датой меняет ход времени в обоих направлениях. Пробел останавливает время. Щелчок по дате открывает календарь UTC. Клавиша H скрывает интерфейс, L переключает орбиты, Esc возвращает на уровень выше, Home открывает всю систему. Цифры 1–9 соответствуют планетам от Меркурия до Плутона.</p>
+<p>На общем плане расстояния сжаты, тела увеличены. При переходе к планете её размеры и расстояния до лун показаны в едином масштабе. Ориентация и фаза орбит спутников приблизительные. Светлые точки обозначают тела, которые с этого расстояния трудно различить. Схематические спутники можно найти по обозначениям из каталога JPL.</p>
+<p class="small">Орбиты и радиусы — <a href="https://ssd.jpl.nasa.gov/sats/elem/">JPL</a>, <a href="https://ssd.jpl.nasa.gov/sats/phys_par/">данные спутников</a>, <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">приближённые орбиты планет</a>, <a href="https://www.ursa.fi/fileadmin/ursa2010/Harrastus/Ryhmatapaamiset/aktapaaminen/2020/json_rajapinta_jaakko.pdf#page=4">элементы Плутона</a>. Карты и формы — NASA VTAD, NASA SVS, New Horizons, Solar System Scope, Celestia, Björn Jónsson и Kevin M. Gill. Цвета, свет и движение облаков художественные. Карты Плутона и Харона дополнены на плохо изученных широтах. Текстура Урана распространяется по CC BY-NC-SA 3.0.</p>
+<p class="small"><a href="models.html#credits">Источники и лицензии</a> · <a href="solar-system.html">Первая карта со свободным полётом</a></p>
+</dialog>
+</body></html>
